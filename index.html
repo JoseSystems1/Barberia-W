@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barbería · Reserva tu cita</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="logo" id="brand">✂ <span>Barbería</span> Elite</div>
+    <button class="btn-ghost" id="adminBtn">Administrador</button>
+  </div>
+</header>
+
+<!-- ============ VISTA CLIENTE ============ -->
+<div id="clientView">
+  <section class="hero">
+    <h1>Reserva tu <em>cita</em> en minutos</h1>
+    <p>Elige tu servicio, el día y la hora que mejor te convenga.</p>
+  </section>
+  <main>
+    <div class="card">
+      <div class="step"><b>1</b><h2>Elige tu servicio</h2></div>
+      <div class="services" id="svcList"></div>
+    </div>
+
+    <div class="card">
+      <div class="step between"><div class="step" style="margin:0"><b>2</b><h2>Elige el día</h2></div>
+        <button class="btn-cal" onclick="openCal('client')">📅 Ver calendario</button></div>
+      <div class="days" id="dayList"></div>
+      <p class="hint" id="dayLabel" style="margin:12px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <div class="step"><b>3</b><h2>Elige la hora</h2></div>
+      <div class="slots" id="slotList"></div>
+      <div class="legend"><span>🟡 Seleccionada</span><span>⬛ Disponible</span><span style="text-decoration:line-through">No disponible</span></div>
+    </div>
+
+    <div class="card">
+      <div class="step"><b>4</b><h2>Tus datos</h2></div>
+      <div class="form">
+        <div><label>Nombre completo</label><input class="in" id="cName" placeholder="Ej. Juan Pérez"></div>
+        <div><label>Teléfono / WhatsApp</label><input class="in" id="cPhone" placeholder="Ej. 809-555-1234"></div>
+      </div>
+      <div class="summary">
+        <div><div class="t" id="sumText">Selecciona servicio, día y hora</div><div class="p" id="sumPrice">—</div></div>
+        <button class="btn" id="bookBtn" disabled>Confirmar cita</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ============ VISTA ADMIN ============ -->
+<div id="adminView" class="hidden">
+  <main>
+    <div class="tabs">
+      <button class="tab on" data-tab="citas">📅 Citas</button>
+      <button class="tab" data-tab="servicios">💈 Servicios y precios</button>
+      <button class="tab" data-tab="horario">🕒 Disponibilidad</button>
+      <button class="tab" data-tab="ajustes">⚙ Ajustes</button>
+    </div>
+
+    <div class="card" id="tab-citas">
+      <div class="step"><h2>Citas agendadas</h2></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Teléfono</th><th>Servicio</th><th>Precio</th><th></th></tr></thead><tbody id="apptBody"></tbody></table></div>
+    </div>
+
+    <div class="card hidden" id="tab-servicios">
+      <div class="step"><h2>Servicios y precios</h2></div>
+      <p class="hint">Edita el nombre, precio o duración directamente. Los cambios se guardan solos.</p>
+      <div style="overflow-x:auto"><table><thead><tr><th>Servicio</th><th>Precio (RD$)</th><th>Duración (min)</th><th></th></tr></thead><tbody id="svcBody"></tbody></table></div>
+      <div class="row-add">
+        <input class="in" id="nsName" placeholder="Nuevo servicio">
+        <input class="in" id="nsPrice" type="number" placeholder="Precio">
+        <input class="in" id="nsDur" type="number" placeholder="Min" value="30">
+        <button class="btn btn-sm" id="addSvc">+ Agregar</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="tab-horario">
+      <div class="step"><h2>Horario semanal</h2></div>
+      <p class="hint">Marca qué días abres y en qué horario. Esto se aplica a todas las semanas, a menos que cambies un día específico abajo.</p>
+      <div style="overflow-x:auto"><table><thead><tr><th>Día</th><th>Abierto</th><th>Desde</th><th>Hasta</th></tr></thead><tbody id="weekBody"></tbody></table></div>
+      <button class="btn btn-sm" style="margin-top:14px" id="saveWeek">Guardar horario semanal</button>
+    </div>
+
+    <div class="card hidden" id="tab-horario2">
+      <div class="step between"><div class="step" style="margin:0"><h2>Disponibilidad de un día específico</h2></div>
+        <button class="btn-cal" onclick="openCal('admin')">📅 Elegir fecha</button></div>
+      <h3 id="admDayTitle" class="daytitle"></h3>
+      <div class="dayctl">
+        <label class="sw"><input type="checkbox" id="admOpen"> <span>Abierto este día</span></label>
+        <div><label>Desde</label><input class="in" type="time" id="admStart"></div>
+        <div><label>Hasta</label><input class="in" type="time" id="admEnd"></div>
+        <button class="btn btn-sm" id="admSaveDay">Guardar día</button>
+        <button class="btn-ghost" id="admResetDay">Usar horario semanal</button>
+      </div>
+      <p class="hint">Toca una hora para marcarla como disponible o no disponible. Las reservadas salen en dorado.</p>
+      <div class="slots" id="adminSlots"></div>
+    </div>
+
+    <div class="card hidden" id="tab-ajustes">
+      <div class="step"><h2>Ajustes</h2></div>
+      <div class="form">
+        <div><label>Nombre de la barbería</label><input class="in" id="setName"></div>
+        <div><label>PIN de administrador</label><input class="in" id="setPin" type="password"></div>
+        <div><label>Intervalo entre citas (min)</label>
+          <select class="in" id="setStep"><option>15</option><option>30</option><option>45</option><option>60</option></select></div>
+        <div><label>Meses que los clientes pueden reservar por adelantado</label>
+          <select class="in" id="setMonths"><option>1</option><option>2</option><option>3</option><option>6</option></select></div>
+      </div>
+      <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-sm" id="saveSet">Guardar ajustes</button>
+        <button class="btn btn-sm danger" id="resetAll">Borrar todos los datos</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer id="foot"></footer>
+
+<!-- Modales -->
+<div class="modal" id="pinModal"><div class="box">
+  <h3>Acceso del barbero</h3><p>Ingresa tu PIN (por defecto: 1234)</p>
+  <input class="in" id="pinIn" type="password" style="text-align:center;margin-bottom:14px">
+  <div style="display:flex;gap:10px;justify-content:center">
+    <button class="btn-ghost" onclick="closeModal('pinModal')">Cancelar</button>
+    <button class="btn btn-sm" id="pinOk">Entrar</button>
+  </div>
+</div></div>
+
+<div class="modal" id="okModal"><div class="box">
+  <div class="check">✓</div><h3>¡Cita confirmada!</h3><p id="okText"></p>
+  <button class="btn" onclick="closeModal('okModal')">Listo</button>
+</div></div>
+
+<div class="modal" id="calModal"><div class="box cal">
+  <div class="calhead">
+    <button class="calnav" id="calPrev">‹</button><h3 id="calTitle"></h3><button class="calnav" id="calNext">›</button>
+  </div>
+  <div class="calgrid calwd"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+  <div class="calgrid" id="calGrid"></div>
+  <div class="legend calleg"><span><i class="dot g"></i>Disponible</span><span><i class="dot y"></i>Pocas horas</span><span><i class="dot r"></i>Lleno / cerrado</span></div>
+  <button class="btn-ghost" style="margin-top:14px" onclick="closeModal('calModal')">Cerrar</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
