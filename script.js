@@ -1,4 +1,20 @@
 /* ================== SUPABASE ================== */
+// Llaves del proyecto (la llave "publishable" es pública, es seguro tenerla aquí).
+// Si existe config.js, se usan las de config.js.
+window.SUPABASE_URL = window.SUPABASE_URL || 'https://mukimenqwivpmzowufkh.supabase.co';
+window.SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || 'sb_publishable_Y_JZfTTJsWbGZHJ2izCI2A_RbpSzHTB';
+// Muestra un aviso rojo arriba de la página cuando algo falla con la base de datos
+function showError(msg) {
+  let b = document.getElementById('dbError');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'dbError';
+    b.style.cssText = 'background:#3a1d1d;color:#ffb4b4;border:1px solid #e05d5d;padding:14px 18px;margin:16px auto;max-width:960px;border-radius:12px;font-size:.95rem;line-height:1.5';
+    document.body.prepend(b);
+  }
+  b.innerHTML = '⚠ <b>No se pudo conectar con la base de datos.</b><br>' + msg;
+}
+if (typeof supabase === 'undefined') showError('No cargó la librería de Supabase (revisa tu conexión a internet).');
+if (!window.SUPABASE_URL || window.SUPABASE_URL.includes('TU-PROYECTO')) showError('Falta el archivo <b>config.js</b> o no tiene tus llaves. Debe estar en la misma carpeta que index.html.');
 const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 let isAdmin = false;
 const LOGIN_DOMAIN = window.LOGIN_DOMAIN || 'barberia.app';
@@ -18,7 +34,15 @@ async function loadAll() {
     sb.from('taken_slots').select('*'),
   ]);
   const err = [st, sv, dy, bl, tk].find(r => r.error);
-  if (err) { console.error(err.error); toast('Error conectando con la base de datos'); return; }
+  if (err) {
+    console.error(err.error);
+    const m = err.error.message || String(err.error);
+    showError(/relation|does not exist|schema cache|not find/i.test(m)
+      ? 'Las tablas no existen. Corre el archivo <b>supabase.sql</b> en Supabase → SQL Editor → Run.<br><small>' + esc(m) + '</small>'
+      : esc(m));
+    return;
+  }
+  document.getElementById('dbError')?.remove();
   Object.assign(db, { name: st.data.name, step: st.data.step, months: st.data.months, week: st.data.week });
   db.services = sv.data.map(s => ({ ...s, price: Number(s.price) }));
   db.days = {}; dy.data.forEach(d => db.days[d.date] = { open: d.open, start: d.start, end: d.end });
@@ -66,7 +90,7 @@ function maxDate() { const d = new Date(); d.setMonth(d.getMonth() + Number(db.m
 /* ================== DISPONIBILIDAD ================== */
 // Horario de una fecha: el cambio específico manda; si no, el horario semanal
 function daySchedule(date) {
-  return db.days[date] || db.week[dt(date).getDay()];
+  return db.days[date] || db.week[dt(date).getDay()] || { open: false, start: '09:00', end: '19:00' };
 }
 function isDayOpen(date) { return !!daySchedule(date).open; }
 function allSlots(date) {
